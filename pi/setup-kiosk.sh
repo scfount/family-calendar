@@ -5,7 +5,7 @@
 #  - display off/on on a schedule
 set -euo pipefail
 
-OFF="22:00"
+OFF="23:00"
 ON="06:00"
 while [[ $# -gt 0 ]]; do
   case "$1" in

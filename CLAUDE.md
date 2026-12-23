@@ -24,6 +24,9 @@ from or depend on it.
   Shapes shared by server and client live in `src/lib/types.ts`.
 - Home (`AllTasks`) and the Tasks tab (`TaskColumn`) both render `TaskCard`;
   sorting and "done today" are in `src/lib/taskView.ts`.
+- The kitchen timer is client-only: `TimerProvider` keeps it in
+  `localStorage`, `src/lib/timer.ts` has the time math, and `TimerAlert`
+  covers every page when it ends.
 - Setup is one component per section in `src/components/setup/`, all editing
   one `SetupForm` that is saved as a whole.
 - All-day dates are `YYYY-MM-DD` strings; parse with `parseDayKey`, never
@@ -42,7 +45,8 @@ from or depend on it.
 ## Touch UI rules
 
 - Use the kiosk type scale only: `text-kiosk-sm/base/lg/xl/2xl`
-  (16/18/24/32/40px).
+  (16/18/24/32/40px). Exception: the timer's numbers, which are larger so
+  they can be read across the room.
 - Tap targets >= 64px (`min-h-16`/`h-16`); form fields and modal action
   buttons 96px (`h-24`, `Button size="lg"`).
 - Text inputs go through `TextField` (`src/components/ui/Field.tsx`) so they

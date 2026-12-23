@@ -3,16 +3,28 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CheckSquare, Home, RefreshCw, Settings } from "lucide-react";
+import { CalendarDays, CheckSquare, Home, Pause, RefreshCw, Settings, Timer } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useBoard } from "@/components/BoardProvider";
+import { TimerAlert } from "@/components/timer/TimerAlert";
+import { useTimer } from "@/components/timer/TimerProvider";
 import { formatTime } from "@/lib/dates";
+import { formatSeconds, isPaused } from "@/lib/timer";
 
 const TABS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/timer", label: "Timer", icon: Timer },
 ];
+
+/** The Timer tab shows the time left while a timer is on. */
+function useTabs() {
+  const { timer, secondsLeft } = useTimer();
+  if (!timer) return TABS;
+  const live = { label: formatSeconds(Math.max(0, secondsLeft)), icon: isPaused(timer) ? Pause : Timer };
+  return TABS.map((t) => (t.href === "/timer" ? { ...t, ...live } : t));
+}
 
 function Clock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -34,6 +46,7 @@ function Clock() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const tabs = useTabs();
   const { state, refresh, refreshing, loadError } = useBoard();
   const onSetup = pathname.startsWith("/setup");
   const theme = state?.prefs.theme;
@@ -47,14 +60,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-screen flex-col overflow-hidden">
       <header className="flex items-center gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-3">
         <nav className="flex gap-2">
-          {TABS.map(({ href, label, icon: Icon }) => {
+          {tabs.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
               <Link
                 key={href}
                 href={href}
                 className={clsx(
-                  "flex min-h-[72px] items-center gap-3 rounded-2xl px-7 text-kiosk-lg font-semibold",
+                  "flex min-h-[72px] items-center gap-3 rounded-2xl px-7 text-kiosk-lg font-semibold tabular-nums",
                   active ? "bg-highlight text-highlight-fg" : "text-zinc-300 active:bg-zinc-800"
                 )}
               >
@@ -96,6 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <main className="min-h-0 flex-1">{children}</main>
+      <TimerAlert />
     </div>
   );
 }

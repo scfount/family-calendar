@@ -16,6 +16,8 @@ Tasks** or a shared **Todoist** project, whichever you pick.
   family, soonest due first
 - **Calendar**: month, week and agenda views; tap to add, edit or delete
 - **Tasks**: one column per person; tap the circle to complete
+- **Timer**: a full-screen kitchen timer, set with one tap; the time left stays
+  in the top bar on every page
 - **Made for touch**: large text and buttons, and a built-in on-screen keyboard
 - **Dark and light themes**
 - **One-command deploy** to the Pi over SSH, including full-screen kiosk
@@ -25,6 +27,7 @@ Tasks** or a shared **Todoist** project, whichever you pick.
 |---|---|
 | ![Week view](docs/screenshots/week.png) Week | ![Month view, light theme](docs/screenshots/month.png) Month (light theme) |
 | ![Tasks, one column per person](docs/screenshots/tasks.png) Tasks | ![Adding a task with the on-screen keyboard](docs/screenshots/new-task.png) Adding a task |
+| ![Setting the timer](docs/screenshots/timer-set.png) Setting a timer | ![Timer counting down](docs/screenshots/timer.png) Timer running |
 | ![Home, light theme](docs/screenshots/home-light.png) Home (light theme) | ![Setup page](docs/screenshots/setup.png) Setup |
 
 *The people, events and tasks in these screenshots are made up.*
@@ -95,6 +98,8 @@ Open <http://localhost:3000/setup>:
   each person gets a list in the one household account. Family members can
   see their list on their phone by adding the household account to the
   Google Tasks app.
+- The timer has no sound: it fills the screen when it ends, for up to 3
+  minutes. It runs only on the screen where you started it.
 - The refresh button in the header pulls from Google (and Todoist) immediately.
 
 ## Tasks from Todoist (optional)
@@ -157,7 +162,7 @@ itself (a few minutes on a Pi 5) and starts automatically on every boot.
 
 `--kiosk` sets up: desktop auto-login, no screen blanking, Chromium full
 screen on <http://localhost:3000> (restarted if it ever closes), and the
-display turning **off at 22:00 and on at 06:00**. Change the times with
+display turning **off at 23:00 and on at 06:00**. Change the times with
 `--off HH:MM --on HH:MM` (re-run `pi/deploy.sh --kiosk --off 21:30 --on 06:00`).
 
 ### Updates

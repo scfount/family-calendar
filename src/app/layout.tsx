@@ -4,6 +4,7 @@ import "./globals.css";
 import { BoardProvider } from "@/components/BoardProvider";
 import { KeyboardProvider } from "@/components/KeyboardProvider";
 import { AppShell } from "@/components/AppShell";
+import { TimerProvider } from "@/components/timer/TimerProvider";
 import { readStore } from "@/lib/store";
 
 // Read the saved theme per request so the first paint is already in the right theme.
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <BoardProvider>
           <KeyboardProvider>
-            <AppShell>{children}</AppShell>
+            <TimerProvider>
+              <AppShell>{children}</AppShell>
+            </TimerProvider>
           </KeyboardProvider>
         </BoardProvider>
       </body>

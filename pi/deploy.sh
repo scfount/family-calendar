@@ -15,7 +15,7 @@ Usage: pi/deploy.sh [user@host] [options]
   user@host      The Pi to deploy to (remembered after the first run)
   --kiosk        Also set up the kiosk: auto-login, Chromium full screen,
                  screen schedule (run once, or again to change the schedule)
-  --off HH:MM    Screen-off time for --kiosk (default 22:00)
+  --off HH:MM    Screen-off time for --kiosk (default 23:00)
   --on HH:MM     Screen-on time for --kiosk (default 06:00)
   --with-data    Overwrite the Pi's data/store.json with this computer's copy
   --reboot       Reboot the Pi when done

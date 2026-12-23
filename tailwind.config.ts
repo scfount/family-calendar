@@ -12,6 +12,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: { zinc: ZINC, highlight: { DEFAULT: themed("highlight"), fg: themed("highlight-fg") } },
+      // The timer's "Time's up" screen: a slow pulse, well below strobe speed.
+      keyframes: { alert: { "50%": { backgroundColor: "#FDE68A" } } },
+      animation: { alert: "alert 2s ease-in-out infinite" },
       fontFamily: {
         sans: [
           "ui-sans-serif",
