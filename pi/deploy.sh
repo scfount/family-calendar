@@ -85,9 +85,18 @@ DOCKER="docker"
 r 'docker info >/dev/null 2>&1' || DOCKER="sudo docker"
 
 step "Copying the app"
-rsync -az --delete \
-  --exclude node_modules --exclude .next --exclude .git --exclude data \
-  --exclude pi/.target --exclude '*.tsbuildinfo' \
+# Only what the Pi needs to build and run. Anything else in the app folder
+# there is deleted, except data/ (its settings and logins).
+needed=(
+  /src /public /.env
+  /package.json /package-lock.json /.npmrc
+  /next.config.ts /next-env.d.ts /tsconfig.json
+  /tailwind.config.ts /postcss.config.mjs /eslint.config.mjs
+  /Dockerfile /.dockerignore /docker-compose.yml
+  /pi /pi/kiosk.sh /pi/screen.sh /pi/setup-kiosk.sh
+)
+rsync -az --delete --delete-excluded --filter 'protect /data/' \
+  "${needed[@]/#/--include=}" --exclude '/pi/*' --exclude '/*' \
   "$REPO/" "$target:$REMOTE_DIR/"
 # The container runs as the Pi user so the files it writes stay theirs.
 r "cd $REMOTE_DIR && sed -i '/^APP_UID=/d;/^APP_GID=/d' .env &&
