@@ -1,21 +1,54 @@
-# family-calendar
+# Family Calendar
 
-A wall-mounted touchscreen calendar + to-do board for a Raspberry Pi.
-**Google is the source of truth**: events come from the Google Calendar API
-and to-dos from the Google Tasks API, or from a shared **Todoist** project
-(chosen in Setup), so everything you change on the wall shows up on
-everyone's phones and vice versa.
+A touchscreen family calendar and to-do board for your wall, running on a
+Raspberry Pi. It's a do-it-yourself take on displays like the Skylight Calendar: it
+uses the Google Calendar you already share, with no subscription.
 
-Three tabs:
+![Home screen: upcoming events next to one shared to-do list](docs/screenshots/home-dark.png)
 
-- **Home**: the next 7 days of events next to one to-do list for everyone, soonest due first
-- **Calendar**: month / week (today and the next 6 days) / agenda, tap to add, edit or delete events
-- **Tasks**: one column per family member, tap the circle to complete
+Anything you change on the wall shows up on everyone's phones, and the other
+way around. Events live in **Google Calendar**; to-dos live in **Google
+Tasks** or a shared **Todoist** project, whichever you pick.
 
-It runs as a single Docker container with no database. The only state is
-`./data/store.json` (the Google refresh token and your settings); events and
-tasks are cached in memory and refreshed from Google (calendars every 2 min,
-tasks every 45 s from Google or 20 s from Todoist, the screen every 30 s).
+## Features
+
+- **Home**: the next 7 days of events beside one to-do list for the whole
+  family, soonest due first
+- **Calendar**: month, week and agenda views; tap to add, edit or delete
+- **Tasks**: one column per person; tap the circle to complete
+- **Made for touch**: large text and buttons, and a built-in on-screen keyboard
+- **Dark and light themes**
+- **One-command deploy** to the Pi over SSH, including full-screen kiosk
+  mode and turning the display off at night
+
+| | |
+|---|---|
+| ![Week view](docs/screenshots/week.png) Week | ![Month view, light theme](docs/screenshots/month.png) Month (light theme) |
+| ![Tasks, one column per person](docs/screenshots/tasks.png) Tasks | ![Adding a task with the on-screen keyboard](docs/screenshots/new-task.png) Adding a task |
+| ![Home, light theme](docs/screenshots/home-light.png) Home (light theme) | ![Setup page](docs/screenshots/setup.png) Setup |
+
+*The people, events and tasks in these screenshots are made up.*
+
+## What you need
+
+- A Raspberry Pi with a touchscreen (4 GB or more recommended), or any
+  computer with Docker to try it out
+- A Google account that can see your family calendar
+- A free Google Cloud project, for the sign-in keys (step 1)
+- Optional: a Todoist account
+
+## How it works
+
+It's a Next.js app in a single Docker container, with no database. The only
+thing saved is `./data/store.json`: your settings, the Google sign-in and the
+Todoist token. Events and tasks are kept in memory and refreshed every 2
+minutes (calendars), 45 seconds (Google Tasks) or 20 seconds (Todoist).
+
+> [!IMPORTANT]
+> The app has no login. Anyone who can reach port 3000 on your network can
+> see and change your calendar, tasks and settings. Keep it on a home network
+> you trust, and don't expose it to the internet. Keep `.env` and `data/`
+> private too; both are ignored by git.
 
 ## 1. Google Cloud setup (one time)
 
@@ -35,6 +68,8 @@ project that owns your OAuth client:
 ## 2. Run it
 
 ```sh
+git clone https://github.com/scfount/family-calendar.git
+cd family-calendar
 cp .env.example .env    # fill in GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
 docker compose up -d --build
 ```
@@ -117,7 +152,7 @@ itself (a few minutes on a Pi 5) and starts automatically on every boot.
 
    This installs Docker on the Pi, copies the app plus your `.env` and
    `data/store.json` (so Google stays connected and your settings come
-   along), builds and starts it, sets up the kiosk, and reboots. The Pi
+   along; don't do this for someone else's Pi, or it gets your logins), builds and starts it, sets up the kiosk, and reboots. The Pi
    comes back up showing the Home tab full screen.
 
 `--kiosk` sets up: desktop auto-login, no screen blanking, Chromium full
@@ -173,3 +208,7 @@ npm run lint
 ```
 
 `DATA_DIR` (default `./data`) controls where `store.json` lives.
+
+## License
+
+[MIT](LICENSE)
