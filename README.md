@@ -8,7 +8,7 @@ everyone's phones and vice versa.
 
 Three tabs:
 
-- **Home**: the next few days of events next to every person's to-do list
+- **Home**: the next 7 days of events next to one to-do list for everyone, soonest due first
 - **Calendar**: month / week (today and the next 6 days) / agenda, tap to add, edit or delete events
 - **Tasks**: one column per family member, tap the circle to complete
 
@@ -49,7 +49,7 @@ Open <http://localhost:3000/setup>:
 3. Under **Tasks**, choose Google Tasks or Todoist (see below), then add
    family members. With Google Tasks each person gets a list in the
    household account: pick an existing list or let Setup create one.
-4. Set an **admin PIN** so kids can't change settings.
+4. Pick a dark or light theme under **Display**.
 
 ## Using it
 

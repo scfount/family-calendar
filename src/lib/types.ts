@@ -70,9 +70,16 @@ export type BoardTask = {
   position: number;
 };
 
+/** Changes to a task; only the fields present are written. */
+export type TaskPatch = {
+  title?: string;
+  notes?: string | null;
+  due?: string | null;
+  completed?: boolean;
+};
+
 export type BoardState = {
   connected: boolean;
-  email: string | null;
   authError: string | null;
   calendars: CalendarConfig[];
   people: Person[];
@@ -83,8 +90,6 @@ export type BoardState = {
   tasks: Record<string, BoardTask[]>;
   /** Problem reaching the task source, shown as a banner. */
   tasksError: string | null;
-  lastCalendarSync: string | null;
-  lastTasksSync: string | null;
 };
 
 export type EventInput = {
@@ -97,6 +102,44 @@ export type EventInput = {
   end: string;
   /** IANA zone of the kiosk, sent so Google stores it with timed events. */
   timeZone?: string;
+};
+
+// ---------------------------------------------------------------------------
+// Setup page
+// ---------------------------------------------------------------------------
+
+/** Person.taskListId value asking the server to create a list named after the person. */
+export const NEW_TASK_LIST = "__new__";
+
+export type GoogleTaskList = { id: string; title: string };
+export type TodoistMember = { id: string; name: string };
+export type TodoistProjectOption = { id: string; name: string; shared: boolean; members: TodoistMember[] };
+export type TodoistSetup = {
+  /** A token has been saved in Setup. */
+  connected: boolean;
+  user: string | null;
+  projects: TodoistProjectOption[];
+  error: string | null;
+};
+
+/** What the Setup form edits and saves (PUT /api/setup). */
+export type SetupForm = {
+  calendars: CalendarConfig[];
+  people: Person[];
+  prefs: Prefs;
+  taskSource: TaskSource;
+  todoistProjectId: string;
+};
+
+/** GET /api/setup: the saved form plus what there is to choose from. */
+export type SetupData = SetupForm & {
+  /** The Google client id and secret are set in .env. */
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  googleError: string | null;
+  taskLists: GoogleTaskList[];
+  todoist: TodoistSetup;
 };
 
 export const PALETTE = [

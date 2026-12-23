@@ -1,14 +1,10 @@
 "use client";
 
 import { SelectField } from "@/components/ui/Field";
+import { combine, formatTime, timeValue } from "@/lib/dates";
 
-const SLOTS = Array.from({ length: 96 }, (_, i) => {
-  const h = Math.floor(i / 4);
-  const m = (i % 4) * 15;
-  const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  const label = new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return { value, label };
-});
+const slot = (d: Date) => ({ value: timeValue(d), label: formatTime(d) });
+const SLOTS = Array.from({ length: 96 }, (_, i) => slot(new Date(2000, 0, 1, 0, i * 15)));
 
 /** 15-minute time slots in a big native select (touch-friendly on Chromium). */
 export function TimeSelect({
@@ -21,17 +17,6 @@ export function TimeSelect({
   onChange: (v: string) => void;
 }) {
   // Keep an off-grid time (e.g. 9:10 from Google) selectable as-is.
-  const options = SLOTS.some((s) => s.value === value)
-    ? SLOTS
-    : [
-        {
-          value,
-          label: new Date(2000, 0, 1, Number(value.slice(0, 2)), Number(value.slice(3, 5))).toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-          }),
-        },
-        ...SLOTS,
-      ];
+  const options = SLOTS.some((s) => s.value === value) ? SLOTS : [slot(combine("2000-01-01", value)), ...SLOTS];
   return <SelectField label={label} value={value} onChange={onChange} options={options} />;
 }

@@ -2,10 +2,10 @@
 
 import clsx from "clsx";
 import { ChevronRight } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
 import type { BoardEvent, CalendarConfig } from "@/lib/types";
-import { addDays, eventEnd, eventStart, eventsOnDay, formatTime, sameDay, startOfDay } from "@/lib/dates";
+import { addDays, eventEnd, eventStart, eventsOnDay, formatShortDate, formatTime, sameDay, startOfDay } from "@/lib/dates";
 import { EventBlock, EventPill, calendarColor } from "@/components/calendar/EventCard";
+import { useElementHeight } from "@/components/useElementHeight";
 
 // Vertical space inside a day box (CSS px), each item including its 8px gap.
 const BOX_CHROME = 64; // 8px padding top + bottom, date header (40px) + gap
@@ -33,8 +33,6 @@ function fitCount(items: BoardEvent[], space: number) {
   return n;
 }
 
-const shortDate = (d: Date) => d.toLocaleDateString([], { month: "short", day: "numeric" });
-
 /** "Week": the start day and the next six in a 2x4 grid; the 8th box pages ahead a week. */
 export function WeekView({
   start,
@@ -54,21 +52,7 @@ export function WeekView({
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const today = new Date();
 
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [gridHeight, setGridHeight] = useState(0);
-  useLayoutEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const measure = () => setGridHeight(el.getBoundingClientRect().height);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
+  const { ref: gridRef, height: gridHeight } = useElementHeight<HTMLDivElement>();
   const space = gridHeight / 2 - BOX_CHROME;
 
   return (
@@ -126,7 +110,7 @@ export function WeekView({
         onClick={onNext}
         className="flex items-center justify-center gap-3 border-b border-zinc-800 bg-zinc-900 text-kiosk-xl font-semibold text-zinc-200 active:bg-zinc-800"
       >
-        {shortDate(addDays(start, 7))} – {shortDate(addDays(start, 13))}
+        {formatShortDate(addDays(start, 7))} – {formatShortDate(addDays(start, 13))}
         <ChevronRight size={36} />
       </button>
     </div>

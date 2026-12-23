@@ -1,4 +1,4 @@
-import { errorMessage } from "@/lib/google";
+import { errorMessage, httpError } from "@/lib/errors";
 import { readStore } from "@/lib/store";
 import type { BoardTask, Person, TaskSource } from "@/lib/types";
 import { googleTasks } from "./google";
@@ -32,6 +32,13 @@ export function activeSource(): TaskSource {
 
 export function activeProvider(): TaskProvider {
   return PROVIDERS[activeSource()];
+}
+
+/** The family member a task request is about. */
+export function requirePerson(id: string | null): Person {
+  const person = readStore().people.find((p) => p.id === id);
+  if (!person) throw httpError("Unknown person", 400);
+  return person;
 }
 
 export function syncTasks(): Promise<void> {
@@ -79,14 +86,12 @@ export function resetTasks() {
 
 export function tasksSnapshot(people: Person[]): {
   tasks: Record<string, BoardTask[]>;
-  lastTasksSync: string | null;
   tasksError: string | null;
 } {
   const s = state();
   const stale = s.source !== activeSource();
   return {
     tasks: stale ? {} : activeProvider().columns(people),
-    lastTasksSync: !stale && s.lastSync ? new Date(s.lastSync).toISOString() : null,
     tasksError: stale ? null : s.error,
   };
 }

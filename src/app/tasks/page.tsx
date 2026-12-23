@@ -1,7 +1,7 @@
 "use client";
 
 import { useBoard } from "@/components/BoardProvider";
-import { BoardGate } from "@/components/ConnectPrompt";
+import { BoardGate } from "@/components/BoardGate";
 import { TaskColumn } from "@/components/tasks/TaskColumn";
 
 /** One full-height column per family member. */

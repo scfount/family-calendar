@@ -1,9 +1,12 @@
 import type { calendar_v3 } from "googleapis";
+import { httpError } from "@/lib/errors";
+import { readJson } from "@/lib/http";
+import { readStore } from "@/lib/store";
 import type { EventInput } from "@/lib/types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function validateEventInput(i: EventInput): string | null {
+function validateEventInput(i: EventInput): string | null {
   if (!i || typeof i !== "object") return "Missing event";
   if (!i.calendarId) return "Choose a calendar";
   if (!i.title?.trim()) return "Add a title";
@@ -17,6 +20,21 @@ export function validateEventInput(i: EventInput): string | null {
     if (e <= s) return "End must be after start";
   }
   return null;
+}
+
+/** Throws unless the calendar is shown on the board and can be edited. */
+export function requireWritable(calendarId: string | null) {
+  const ok = readStore().calendars.some((c) => c.id === calendarId && c.enabled && c.writable);
+  if (!ok) throw httpError("That calendar is read-only", 403);
+}
+
+/** The request's event, checked: valid fields, on a calendar we may write to. */
+export async function readEventInput(req: Request): Promise<EventInput> {
+  const input = await readJson<EventInput>(req);
+  const invalid = validateEventInput(input);
+  if (invalid) throw httpError(invalid, 400);
+  requireWritable(input.calendarId);
+  return input;
 }
 
 /**

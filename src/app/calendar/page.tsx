@@ -3,14 +3,14 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useBoard } from "@/components/BoardProvider";
-import { BoardGate } from "@/components/ConnectPrompt";
+import { BoardGate } from "@/components/BoardGate";
 import { AgendaList } from "@/components/calendar/AgendaList";
 import { MonthView } from "@/components/calendar/MonthView";
 import { WeekView } from "@/components/calendar/WeekView";
 import { useEventDialogs } from "@/components/calendar/useEventDialogs";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Field";
-import { addDays, addMonths, startOfDay } from "@/lib/dates";
+import { addDays, addMonths, formatShortDate, startOfDay } from "@/lib/dates";
 
 type View = "month" | "week" | "agenda";
 const AGENDA_DAYS = 30;
@@ -24,7 +24,6 @@ export default function CalendarPage() {
   useEffect(() => {
     const saved =
       new URLSearchParams(window.location.search).get("view") ?? localStorage.getItem("fc:calendarView");
-    // "days7" was this view's name before it replaced the old week grid.
     setView(saved === "month" || saved === "agenda" ? saved : "week");
   }, []);
   const changeView = (v: View) => {
@@ -43,10 +42,7 @@ export default function CalendarPage() {
 
   const title = (() => {
     if (view === "month") return anchor.toLocaleDateString([], { month: "long", year: "numeric" });
-    if (view === "week") {
-      const fmt = (d: Date) => d.toLocaleDateString([], { month: "short", day: "numeric" });
-      return `${fmt(anchor)} – ${fmt(addDays(anchor, 6))}`;
-    }
+    if (view === "week") return `${formatShortDate(anchor)} – ${formatShortDate(addDays(anchor, 6))}`;
     return `From ${anchor.toLocaleDateString([], { month: "long", day: "numeric" })}`;
   })();
 
@@ -108,7 +104,6 @@ export default function CalendarPage() {
                   days={AGENDA_DAYS}
                   onEvent={openDetail}
                   onDay={openDay}
-                  large
                 />
               </div>
             )}

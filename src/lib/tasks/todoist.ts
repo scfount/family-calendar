@@ -1,13 +1,20 @@
 import crypto from "node:crypto";
-import { dayKey } from "@/lib/dates";
+import { dayKey, timeValue } from "@/lib/dates";
+import { errorMessage } from "@/lib/errors";
 import { readStore } from "@/lib/store";
-import { TODOIST_UNASSIGNED, type BoardTask, type Person } from "@/lib/types";
+import {
+  TODOIST_UNASSIGNED,
+  type BoardTask,
+  type Person,
+  type TodoistMember,
+  type TodoistProjectOption,
+  type TodoistSetup,
+} from "@/lib/types";
 import {
   byPosition,
   COMPLETED_KEEP_MS,
   withPerson,
   type CachedTask,
-  type TaskPatch,
   type TaskProvider,
 } from "./provider";
 
@@ -30,7 +37,7 @@ export class TodoistError extends Error {
   }
 }
 
-export function todoistToken(): string | null {
+function todoistToken(): string | null {
   return readStore().todoist.token || null;
 }
 
@@ -58,7 +65,7 @@ async function call<T>(path: string, init: CallInit = {}): Promise<T> {
       signal: AbortSignal.timeout(20_000),
     });
   } catch (err) {
-    throw new TodoistError(`Can't reach Todoist: ${err instanceof Error ? err.message : String(err)}`, 503);
+    throw new TodoistError(`Can't reach Todoist: ${errorMessage(err)}`, 503);
   }
   const text = await res.text();
   if (!res.ok) {
@@ -129,8 +136,6 @@ type TodoistItem = {
 
 type TodoTask = CachedTask & { assignee: string | null };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** Todoist due dates: "YYYY-MM-DD", floating "YYYY-MM-DDTHH:MM:SS", or UTC "...Z". */
 function mapDue(due: TodoistDue | undefined): { due: string | null; dueTime: string | null } {
   const date = due?.date;
@@ -138,7 +143,7 @@ function mapDue(due: TodoistDue | undefined): { due: string | null; dueTime: str
   if (date.length <= 10) return { due: date, dueTime: null };
   if (/Z$|[+-]\d\d:\d\d$/.test(date)) {
     const d = new Date(date); // a fixed instant: show it in the kiosk's zone
-    return { due: dayKey(d), dueTime: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+    return { due: dayKey(d), dueTime: timeValue(d) };
   }
   return { due: date.slice(0, 10), dueTime: date.slice(11, 16) };
 }
@@ -252,8 +257,6 @@ export const todoistTasks: TaskProvider = {
     return out;
   },
 
-  hasColumn: (person) => Boolean(person.todoistAssignee),
-
   async create(person, input) {
     const assignee = assigneeOf(person);
     const tempId = crypto.randomUUID();
@@ -262,7 +265,6 @@ export const todoistTasks: TaskProvider = {
       {
         content: input.title,
         project_id: projectId(),
-        ...(input.notes ? { description: input.notes } : {}),
         ...(input.due ? { due: { date: input.due } } : {}),
         ...(assignee ? { responsible_uid: assignee } : {}),
       },
@@ -274,7 +276,7 @@ export const todoistTasks: TaskProvider = {
     return withPerson(strip(task), person.id);
   },
 
-  async update(person, id, patch: TaskPatch) {
+  async update(person, id, patch) {
     const args: Record<string, unknown> = { id };
     if (patch.title !== undefined) args.content = patch.title;
     if (patch.notes !== undefined) args.description = patch.notes ?? "";
@@ -316,23 +318,13 @@ export const todoistTasks: TaskProvider = {
       if (err.status === 404) return "The Todoist project was not found. Pick it again in Setup.";
       return err.message;
     }
-    return `Todoist: ${err instanceof Error ? err.message : String(err)}`;
+    return `Todoist: ${errorMessage(err)}`;
   },
 };
 
 // ---------------------------------------------------------------------------
 // Setup helpers
 // ---------------------------------------------------------------------------
-
-export type TodoistMember = { id: string; name: string };
-export type TodoistProjectOption = { id: string; name: string; shared: boolean; members: TodoistMember[] };
-export type TodoistSetup = {
-  /** A token has been saved in Setup. */
-  connected: boolean;
-  user: string | null;
-  projects: TodoistProjectOption[];
-  error: string | null;
-};
 
 type TodoistUser = { id: string; full_name?: string; email?: string };
 type TodoistProject = {
@@ -344,10 +336,9 @@ type TodoistProject = {
   inbox_project?: boolean;
 };
 
-/** Checks a token by fetching its user; returns a display name. */
+/** Throws if Todoist doesn't accept the token. */
 export async function verifyTodoistToken(token: string) {
-  const user = await call<TodoistUser>("/user", { token });
-  return user.full_name || user.email || "Todoist user";
+  await call<TodoistUser>("/user", { token });
 }
 
 export async function todoistSetup(): Promise<TodoistSetup> {

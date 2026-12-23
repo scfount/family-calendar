@@ -1,15 +1,15 @@
 import type { BoardEvent } from "@/lib/types";
 
-// Client-side date helpers. The kiosk browser runs in the household's
-// timezone, so local Date methods are the household's local time.
+// Date helpers in local time: the kiosk browser and the container (TZ) both
+// run in the household's timezone.
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 /** "YYYY-MM-DD" for a local date. */
 export function dayKey(d: Date) {
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** Local midnight of a "YYYY-MM-DD" key (never `new Date(key)`, which is UTC). */
@@ -81,6 +81,11 @@ export function formatTime(d: Date) {
   return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+/** "Dec 24" */
+export function formatShortDate(d: Date) {
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
 /** Short time label for an event as seen on a given day. */
 export function eventTimeLabel(ev: BoardEvent, day: Date) {
   if (ev.allDay) return "All day";
@@ -105,7 +110,7 @@ export function formatDayHeading(d: Date) {
 
 /** "HH:MM" (24h) for a Date. */
 export function timeValue(d: Date) {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function combine(dateKey: string, time: string) {

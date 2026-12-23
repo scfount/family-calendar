@@ -1,8 +1,9 @@
 import type { tasks_v1 } from "googleapis";
-import { errorMessage, errorStatus, isAuthError, tasksApi } from "@/lib/google";
+import { errorMessage, errorStatus, httpError } from "@/lib/errors";
+import { GOOGLE_EXPIRED, isAuthError, tasksApi } from "@/lib/google";
 import { readStore } from "@/lib/store";
-import type { BoardTask, Person } from "@/lib/types";
-import { COMPLETED_KEEP_MS, withPerson, type CachedTask, type TaskPatch, type TaskProvider } from "./provider";
+import type { BoardTask, GoogleTaskList, Person } from "@/lib/types";
+import { COMPLETED_KEEP_MS, withPerson, type CachedTask, type TaskProvider } from "./provider";
 
 /**
  * Google Tasks: one task list per person (Person.taskListId). Lists are
@@ -45,10 +46,16 @@ function strip({ sortKey: _sortKey, ...task }: GoogleTask): CachedTask {
   return task;
 }
 
-function put(listId: string, task: GoogleTask) {
-  const list = (cache().get(listId) ?? []).filter((t) => t.id !== task.id);
-  list.push(task);
-  cache().set(listId, ordered(list));
+function without(listId: string, id: string) {
+  return (cache().get(listId) ?? []).filter((t) => t.id !== id);
+}
+
+/** Cache the task Google returned for a write, and return it in the app's shape. */
+function cacheSaved(data: tasks_v1.Schema$Task, listId: string, person: Person): BoardTask {
+  const task = mapTask(data);
+  if (!task) throw httpError("Google returned an unexpected task", 502);
+  cache().set(listId, ordered([...without(listId, task.id), task]));
+  return withPerson(strip(task), person.id);
 }
 
 async function fetchTaskList(listId: string): Promise<GoogleTask[]> {
@@ -77,12 +84,8 @@ async function fetchTaskList(listId: string): Promise<GoogleTask[]> {
 }
 
 function listOf(person: Person) {
-  if (!person.taskListId) throw Object.assign(new Error("No task list set for this person"), { status: 400 });
+  if (!person.taskListId) throw httpError("No task list set for this person", 400);
   return person.taskListId;
-}
-
-function unexpected(): never {
-  throw Object.assign(new Error("Google returned an unexpected task"), { status: 502 });
 }
 
 export const googleTasks: TaskProvider = {
@@ -120,24 +123,19 @@ export const googleTasks: TaskProvider = {
     return out;
   },
 
-  hasColumn: (person) => Boolean(person.taskListId),
-
   async create(person, input) {
     const listId = listOf(person);
     const { data } = await tasksApi().tasks.insert({
       tasklist: listId,
       requestBody: {
         title: input.title,
-        notes: input.notes || undefined,
         due: input.due ? `${input.due}T00:00:00.000Z` : undefined,
       },
     });
-    const task = mapTask(data) ?? unexpected();
-    put(listId, task);
-    return withPerson(strip(task), person.id);
+    return cacheSaved(data, listId, person);
   },
 
-  async update(person, id, patch: TaskPatch) {
+  async update(person, id, patch) {
     const listId = listOf(person);
     const body: tasks_v1.Schema$Task = {};
     if (patch.title !== undefined) body.title = patch.title;
@@ -149,9 +147,7 @@ export const googleTasks: TaskProvider = {
       if (!patch.completed) body.completed = null;
     }
     const { data } = await tasksApi().tasks.patch({ tasklist: listId, task: id, requestBody: body });
-    const task = mapTask(data) ?? unexpected();
-    put(listId, task);
-    return withPerson(strip(task), person.id);
+    return cacheSaved(data, listId, person);
   },
 
   async remove(person, id) {
@@ -161,7 +157,7 @@ export const googleTasks: TaskProvider = {
     } catch (err) {
       if (errorStatus(err) !== 404) throw err;
     }
-    cache().set(listId, (cache().get(listId) ?? []).filter((t) => t.id !== id));
+    cache().set(listId, without(listId, id));
   },
 
   reset() {
@@ -169,14 +165,12 @@ export const googleTasks: TaskProvider = {
   },
 
   describeError(err) {
-    return isAuthError(err)
-      ? "Google access expired or was revoked. Reconnect Google in Setup."
-      : `Google Tasks: ${errorMessage(err)}`;
+    return isAuthError(err) ? GOOGLE_EXPIRED : `Google Tasks: ${errorMessage(err)}`;
   },
 };
 
 /** Task lists for the Setup page. */
-export async function googleTaskLists() {
+export async function googleTaskLists(): Promise<GoogleTaskList[]> {
   const { data } = await tasksApi().tasklists.list({ maxResults: 100 });
   return (data.items ?? [])
     .filter((l) => l.id)

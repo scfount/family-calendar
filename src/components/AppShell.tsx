@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, CheckSquare, Home, RefreshCw, Settings } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useBoard } from "@/components/BoardProvider";
+import { formatTime } from "@/lib/dates";
 
 const TABS = [
   { href: "/", label: "Home", icon: Home },
@@ -23,9 +24,7 @@ function Clock() {
   if (!now) return null;
   return (
     <div className="text-right leading-tight">
-      <div className="text-kiosk-2xl font-bold tabular-nums">
-        {now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-      </div>
+      <div className="text-kiosk-2xl font-bold tabular-nums">{formatTime(now)}</div>
       <div className="text-kiosk-base text-zinc-400">
         {now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}
       </div>

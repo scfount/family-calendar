@@ -1,4 +1,5 @@
 import { google } from "googleapis";
+import { errorMessage, errorStatus, httpError } from "@/lib/errors";
 import { readStore, updateStore } from "@/lib/store";
 
 export const GOOGLE_SCOPES = [
@@ -8,6 +9,11 @@ export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/tasks",
 ];
+
+/** Ties the OAuth callback to the browser that started the flow. */
+export const OAUTH_STATE_COOKIE = "fc_oauth_state";
+
+export const GOOGLE_EXPIRED = "Google access expired or was revoked. Reconnect Google in Setup.";
 
 type OAuthClient = InstanceType<typeof google.auth.OAuth2>;
 
@@ -52,40 +58,21 @@ export function getAuthClient(): OAuthClient | null {
   return client;
 }
 
-export class NotConnectedError extends Error {
-  constructor() {
-    super("Google is not connected. Open Setup to connect it.");
-  }
+function requireAuth() {
+  const auth = getAuthClient();
+  if (!auth) throw httpError("Google is not connected. Open Setup to connect it.", 409);
+  return auth;
 }
 
 export function calendarApi() {
-  const auth = getAuthClient();
-  if (!auth) throw new NotConnectedError();
-  return google.calendar({ version: "v3", auth });
+  return google.calendar({ version: "v3", auth: requireAuth() });
 }
 
 export function tasksApi() {
-  const auth = getAuthClient();
-  if (!auth) throw new NotConnectedError();
-  return google.tasks({ version: "v1", auth });
-}
-
-/** HTTP status from a googleapis/gaxios error, if any. */
-export function errorStatus(err: unknown): number | undefined {
-  const e = err as { code?: unknown; status?: unknown; response?: { status?: unknown } };
-  for (const v of [e?.response?.status, e?.status, e?.code]) {
-    if (typeof v === "number") return v;
-    if (typeof v === "string" && /^\d{3}$/.test(v)) return Number(v);
-  }
-  return undefined;
+  return google.tasks({ version: "v1", auth: requireAuth() });
 }
 
 /** True when the stored grant is dead and the user must reconnect. */
 export function isAuthError(err: unknown) {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /invalid_grant|unauthorized_client|invalid_client/i.test(msg) || errorStatus(err) === 401;
-}
-
-export function errorMessage(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
+  return /invalid_grant|unauthorized_client|invalid_client/i.test(errorMessage(err)) || errorStatus(err) === 401;
 }

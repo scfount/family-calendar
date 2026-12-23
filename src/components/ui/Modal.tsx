@@ -4,20 +4,18 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useKeyboard } from "@/components/KeyboardProvider";
-import { IconButton } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 
 export function Modal({
   title,
   onClose,
   children,
   footer,
-  wide,
 }: {
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  wide?: boolean;
 }) {
   const { isOpen: keyboardOpen } = useKeyboard();
   return (
@@ -33,8 +31,7 @@ export function Modal({
     >
       <div
         className={clsx(
-          "flex w-full flex-col rounded-3xl bg-zinc-900 text-kiosk-xl shadow-2xl ring-1 ring-zinc-800",
-          wide ? "max-w-5xl" : "max-w-3xl",
+          "flex w-full max-w-3xl flex-col rounded-3xl bg-zinc-900 text-kiosk-xl shadow-2xl ring-1 ring-zinc-800",
           keyboardOpen ? "max-h-[52vh]" : "max-h-[90vh]"
         )}
       >
@@ -70,15 +67,12 @@ export function ConfirmModal({
       onClose={onClose}
       footer={
         <>
-          <button className="min-h-24 flex-1 rounded-2xl bg-zinc-800 text-kiosk-xl font-semibold" onClick={onClose}>
+          <Button size="lg" className="flex-1" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="min-h-24 flex-1 rounded-2xl bg-red-600 text-kiosk-xl font-semibold text-white"
-            onClick={onConfirm}
-          >
+          </Button>
+          <Button size="lg" variant="danger" className="flex-1" onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </>
       }
     >

@@ -1,10 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
-import { appUrl, GOOGLE_SCOPES, googleConfigured, newOAuthClient } from "@/lib/google";
-import { readStore } from "@/lib/store";
-
-const STATE_COOKIE = "fc_oauth_state";
+import { GOOGLE_SCOPES, googleConfigured, newOAuthClient, OAUTH_STATE_COOKIE } from "@/lib/google";
 
 /** Starts the one-time "Connect Google" flow for the household account. */
 export async function GET() {
@@ -12,10 +8,6 @@ export async function GET() {
     return new NextResponse("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set in .env", {
       status: 500,
     });
-  }
-  // Replacing an existing connection is an admin action.
-  if (readStore().google && !(await isAdmin())) {
-    return NextResponse.redirect(`${appUrl()}/setup`);
   }
   const state = crypto.randomBytes(16).toString("hex");
   const url = newOAuthClient().generateAuthUrl({
@@ -26,7 +18,7 @@ export async function GET() {
     state,
   });
   const res = NextResponse.redirect(url);
-  res.cookies.set(STATE_COOKIE, state, {
+  res.cookies.set(OAUTH_STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",

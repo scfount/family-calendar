@@ -16,7 +16,6 @@ export function AgendaList({
   days,
   onEvent,
   onDay,
-  large,
 }: {
   events: BoardEvent[];
   calendars: CalendarConfig[];
@@ -24,7 +23,6 @@ export function AgendaList({
   days: number;
   onEvent: (ev: BoardEvent) => void;
   onDay: (day: Date) => void;
-  large?: boolean;
 }) {
   const today = startOfDay(new Date());
   const groups = Array.from({ length: days }, (_, i) => addDays(startOfDay(from), i))
@@ -60,7 +58,7 @@ export function AgendaList({
                   day={day}
                   color={calendarColor(calendars, ev.calendarId)}
                   onTap={() => onEvent(ev)}
-                  large={large}
+                  large
                 />
               ))}
             </div>

@@ -1,14 +1,10 @@
-import type { BoardTask, Person } from "@/lib/types";
+import { DAY_MS } from "@/lib/dates";
+import type { BoardTask, Person, TaskPatch } from "@/lib/types";
 
 /** A task as cached by a provider, before it is placed in a person's column. */
 export type CachedTask = Omit<BoardTask, "personId">;
 
-export type TaskPatch = {
-  title?: string;
-  notes?: string | null;
-  due?: string | null;
-  completed?: boolean;
-};
+type NewTask = { title: string; due: string | null };
 
 /**
  * One place to-dos can come from. Each provider keeps its own in-memory
@@ -24,9 +20,7 @@ export interface TaskProvider {
   sync(): Promise<void>;
   /** The cached tasks, grouped by person id, each column in display order. */
   columns(people: Person[]): Record<string, BoardTask[]>;
-  /** Whether this person has a column to add tasks to. */
-  hasColumn(person: Person): boolean;
-  create(person: Person, input: { title: string; notes?: string | null; due?: string | null }): Promise<BoardTask>;
+  create(person: Person, input: NewTask): Promise<BoardTask>;
   update(person: Person, id: string, patch: TaskPatch): Promise<BoardTask>;
   remove(person: Person, id: string): Promise<void>;
   /** Forget everything cached. */
@@ -36,7 +30,7 @@ export interface TaskProvider {
 }
 
 /** Completed tasks are kept this long so "done today" can still be shown. */
-export const COMPLETED_KEEP_MS = 36 * 60 * 60 * 1000;
+export const COMPLETED_KEEP_MS = 1.5 * DAY_MS;
 
 export function byPosition(a: { position: number }, b: { position: number }) {
   return a.position - b.position;

@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { appUrl, errorMessage, newOAuthClient } from "@/lib/google";
+import { errorMessage } from "@/lib/errors";
+import { appUrl, newOAuthClient, OAUTH_STATE_COOKIE } from "@/lib/google";
 import { updateStore } from "@/lib/store";
-import { resetCache, syncCalendars, syncTasks } from "@/lib/sync";
-
-const STATE_COOKIE = "fc_oauth_state";
+import { resetCache, syncAll } from "@/lib/sync";
 
 function emailFromIdToken(idToken: string | null | undefined): string | null {
   if (!idToken) return null;
@@ -21,7 +20,7 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   if (params.get("error")) return setup(`Google said: ${params.get("error")}`);
-  const expected = req.cookies.get(STATE_COOKIE)?.value;
+  const expected = req.cookies.get(OAUTH_STATE_COOKIE)?.value;
   if (!expected || expected !== params.get("state")) {
     return setup("Sign-in expired or came from somewhere else. Try Connect Google again.");
   }
@@ -43,13 +42,12 @@ export async function GET(req: NextRequest) {
       s.google = { refreshToken: tokens.refresh_token!, email };
     });
     resetCache();
-    void syncCalendars();
-    void syncTasks();
+    void syncAll();
   } catch (err) {
     return setup(`Could not finish connecting: ${errorMessage(err)}`);
   }
 
   const res = setup();
-  res.cookies.delete(STATE_COOKIE);
+  res.cookies.delete(OAUTH_STATE_COOKIE);
   return res;
 }

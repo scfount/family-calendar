@@ -19,7 +19,7 @@ import { useBoard } from "@/components/BoardProvider";
  * the end of the field -- good enough for short titles on a wall screen.
  */
 
-export type KeyboardTarget = {
+type KeyboardTarget = {
   el: HTMLElement;
   getValue: () => string;
   setValue: (v: string) => void;

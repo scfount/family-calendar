@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useBoard } from "@/components/BoardProvider";
-import { BoardGate } from "@/components/ConnectPrompt";
+import { BoardGate } from "@/components/BoardGate";
 import { AgendaList } from "@/components/calendar/AgendaList";
 import { useEventDialogs } from "@/components/calendar/useEventDialogs";
 import { AllTasks } from "@/components/tasks/AllTasks";
@@ -34,7 +34,6 @@ export default function HomePage() {
                 days={HOME_DAYS}
                 onEvent={openDetail}
                 onDay={openDay}
-                large
               />
             </div>
           </section>

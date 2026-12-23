@@ -1,10 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { useLayoutEffect, useRef, useState } from "react";
 import type { BoardEvent, CalendarConfig } from "@/lib/types";
 import { eventsOnDay, monthWeeks, sameDay } from "@/lib/dates";
 import { EventPill, calendarColor } from "@/components/calendar/EventCard";
+import { useElementHeight } from "@/components/useElementHeight";
 
 // Vertical space inside a day cell (CSS px): date badge + padding, each pill
 // row (36px pill + 4px gap), and the "+N more" line.
@@ -29,21 +29,7 @@ export function MonthView({
   const today = new Date();
 
   // Fit as many events per day as the row height allows.
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [gridHeight, setGridHeight] = useState(0);
-  useLayoutEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const measure = () => setGridHeight(el.getBoundingClientRect().height);
-    measure(); // before first paint, so cells never flash with 1 event
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
+  const { ref: gridRef, height: gridHeight } = useElementHeight<HTMLDivElement>();
   const rowHeight = gridHeight / weeks.length;
   const fitsAll = Math.max(1, Math.floor((rowHeight - CELL_CHROME) / PILL_ROW));
   const fitsWithMore = Math.max(1, Math.floor((rowHeight - CELL_CHROME - MORE_LINE) / PILL_ROW));

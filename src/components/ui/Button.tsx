@@ -17,24 +17,20 @@ const SIZES: Record<Size, string> = {
   lg: "min-h-24 px-8 text-kiosk-xl",
 };
 
-export function Button({
-  variant = "secondary",
-  size = "md",
-  className,
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
-  return (
-    <button
-      type="button"
-      className={clsx(
-        "inline-flex items-center justify-center gap-3 rounded-2xl font-semibold transition-colors disabled:opacity-40",
-        VARIANTS[variant],
-        SIZES[size],
-        className
-      )}
-      {...rest}
-    />
+type Look = { variant?: Variant; size?: Size; className?: string };
+
+/** The Button look as a class string, for links that should look like buttons. */
+export function buttonClass({ variant = "secondary", size = "md", className }: Look) {
+  return clsx(
+    "inline-flex items-center justify-center gap-3 rounded-2xl font-semibold transition-colors disabled:opacity-40",
+    VARIANTS[variant],
+    SIZES[size],
+    className
   );
+}
+
+export function Button({ variant, size, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & Look) {
+  return <button type="button" className={buttonClass({ variant, size, className })} {...rest} />;
 }
 
 export function IconButton({

@@ -1,15 +1,10 @@
 import type { calendar_v3 } from "googleapis";
 import { readStore } from "@/lib/store";
-import {
-  calendarApi,
-  errorMessage,
-  errorStatus,
-  isAuthError,
-} from "@/lib/google";
+import { DAY_MS } from "@/lib/dates";
+import { errorMessage, errorStatus, httpError } from "@/lib/errors";
+import { calendarApi, GOOGLE_EXPIRED, isAuthError } from "@/lib/google";
 import { ensureTasksSynced, resetTasks, startTasksPoller, syncTasks } from "@/lib/tasks";
 import type { BoardEvent } from "@/lib/types";
-
-export { syncTasks };
 
 /**
  * In-memory cache of Google Calendar events, refreshed by polling every
@@ -22,9 +17,9 @@ export { syncTasks };
 
 const CALENDAR_POLL_MS = 2 * 60 * 1000;
 /** Re-run a bounded full sync this often so the window keeps sliding forward. */
-const FULL_RESYNC_MS = 12 * 60 * 60 * 1000;
-const WINDOW_PAST_MS = 31 * 24 * 60 * 60 * 1000;
-const WINDOW_FUTURE_MS = 200 * 24 * 60 * 60 * 1000;
+const FULL_RESYNC_MS = DAY_MS / 2;
+const WINDOW_PAST_MS = 31 * DAY_MS;
+const WINDOW_FUTURE_MS = 200 * DAY_MS;
 
 type CalendarCache = {
   syncToken: string | null;
@@ -57,7 +52,7 @@ function state(): SyncState {
 // Mapping Google objects to the app's shapes
 // ---------------------------------------------------------------------------
 
-export function mapEvent(e: calendar_v3.Schema$Event, calendarId: string): BoardEvent | null {
+function mapEvent(e: calendar_v3.Schema$Event, calendarId: string): BoardEvent | null {
   if (!e.id) return null;
   const allDay = Boolean(e.start?.date && !e.start?.dateTime);
   const start = e.start?.dateTime ?? e.start?.date;
@@ -134,7 +129,7 @@ async function syncOneCalendar(calendarId: string) {
   }
 }
 
-export async function syncCalendars(): Promise<void> {
+async function syncCalendars(): Promise<void> {
   const s = state();
   if (s.calendarRun) return s.calendarRun;
   s.calendarRun = (async () => {
@@ -166,9 +161,14 @@ export async function syncCalendars(): Promise<void> {
 
 function handleSyncError(err: unknown) {
   if (isAuthError(err)) {
-    state().authError = "Google access expired or was revoked. Reconnect Google in Setup.";
+    state().authError = GOOGLE_EXPIRED;
   }
   console.error("[sync] failed:", errorMessage(err));
+}
+
+/** Refresh everything now. */
+export async function syncAll() {
+  await Promise.all([syncCalendars(), syncTasks()]);
 }
 
 // ---------------------------------------------------------------------------
@@ -193,15 +193,15 @@ export function snapshot() {
   const s = state();
   const events: BoardEvent[] = [];
   for (const cal of s.calendars.values()) events.push(...cal.events.values());
-  return {
-    events,
-    authError: s.authError,
-    lastCalendarSync: s.lastCalendarSync ? new Date(s.lastCalendarSync).toISOString() : null,
-  };
+  return { events, authError: s.authError };
 }
 
-export function cachePutEvent(ev: BoardEvent) {
-  state().calendars.get(ev.calendarId)?.events.set(ev.id, ev);
+/** Cache the event Google returned for a write, and return it in the app's shape. */
+export function cacheSavedEvent(data: calendar_v3.Schema$Event, calendarId: string): BoardEvent {
+  const ev = mapEvent(data, calendarId);
+  if (!ev) throw httpError("Google returned an unexpected event", 502);
+  state().calendars.get(calendarId)?.events.set(ev.id, ev);
+  return ev;
 }
 
 export function cacheRemoveEvent(calendarId: string, id: string) {

@@ -9,8 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { BoardEvent, BoardState, BoardTask, EventInput } from "@/lib/types";
+import type { BoardEvent, BoardState, BoardTask, EventInput, TaskPatch } from "@/lib/types";
+import { api } from "@/lib/api";
 import { addDays, shortId, startOfDay } from "@/lib/dates";
+import { errorMessage } from "@/lib/errors";
 
 const POLL_MS = 30 * 1000;
 
@@ -25,7 +27,7 @@ type Board = {
   updateEvent: (id: string, input: EventInput) => Promise<void>;
   deleteEvent: (ev: BoardEvent) => Promise<void>;
   addTask: (personId: string, title: string, due: string | null) => Promise<void>;
-  updateTask: (task: BoardTask, patch: { title?: string; due?: string | null; notes?: string | null }) => Promise<void>;
+  updateTask: (task: BoardTask, patch: Omit<TaskPatch, "completed">) => Promise<void>;
   setTaskDone: (task: BoardTask, done: boolean) => Promise<void>;
   deleteTask: (task: BoardTask) => Promise<void>;
   toast: (message: string, opts?: { tone?: "info" | "error"; action?: Toast["action"] }) => void;
@@ -37,18 +39,6 @@ export function useBoard() {
   const ctx = useContext(BoardContext);
   if (!ctx) throw new Error("useBoard must be used inside BoardProvider");
   return ctx;
-}
-
-async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? `Request failed (${res.status})`);
-  return data as T;
 }
 
 export function BoardProvider({ children }: { children: ReactNode }) {
@@ -72,7 +62,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       if (pending.current === 0) setState(next);
       setLoadError(null);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : String(err));
+      setLoadError(errorMessage(err));
     }
   }, []);
 
@@ -83,7 +73,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
         if (force) await api("/api/sync", "POST");
         await load();
       } catch (err) {
-        toast(err instanceof Error ? err.message : String(err), { tone: "error" });
+        toast(errorMessage(err), { tone: "error" });
       } finally {
         setRefreshing(false);
       }
@@ -113,7 +103,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
         const result = await call();
         onOk?.(result);
       } catch (err) {
-        toast(err instanceof Error ? err.message : String(err), { tone: "error" });
+        toast(errorMessage(err), { tone: "error" });
         pending.current -= 1;
         await load();
         throw err;
@@ -123,10 +113,24 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     [load, toast]
   );
 
+  const update = (fn: (s: BoardState) => BoardState) => setState((s) => (s ? fn(s) : s));
+
   const setTasks = (s: BoardState, personId: string, fn: (list: BoardTask[]) => BoardTask[]): BoardState => ({
     ...s,
     tasks: { ...s.tasks, [personId]: fn(s.tasks[personId] ?? []) },
   });
+
+  /** Change one task on screen (`id` may be a temp id that the saved task replaces). */
+  const patchTask = (s: BoardState, { id, personId }: Pick<BoardTask, "id" | "personId">, patch: Partial<BoardTask>) =>
+    setTasks(s, personId, (list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+
+  /** Save changes to a task: `local` shows at once, then Google/Todoist's version replaces it. */
+  const saveTask = (task: BoardTask, patch: TaskPatch, local: Partial<BoardTask> = patch) =>
+    write(
+      (s) => patchTask(s, task, local),
+      () => api<BoardTask>(`/api/tasks/${encodeURIComponent(task.id)}`, "PATCH", { personId: task.personId, ...patch }),
+      (saved) => update((s) => patchTask(s, task, saved))
+    );
 
   const board: Board = {
     state,
@@ -137,28 +141,24 @@ export function BoardProvider({ children }: { children: ReactNode }) {
 
     createEvent: (input) =>
       write(null, () => api<BoardEvent>("/api/events", "POST", input), (ev) =>
-        setState((s) => (s ? { ...s, events: [...s.events, ev] } : s))
+        update((s) => ({ ...s, events: [...s.events, ev] }))
       ),
 
     updateEvent: (id, input) =>
       write(null, () => api<BoardEvent>(`/api/events/${encodeURIComponent(id)}`, "PATCH", input), (ev) =>
-        setState((s) => (s ? { ...s, events: s.events.map((e) => (e.id === id ? ev : e)) } : s))
+        update((s) => ({ ...s, events: s.events.map((e) => (e.id === id ? ev : e)) }))
       ),
 
     deleteEvent: (ev) =>
       write(
         (s) => ({ ...s, events: s.events.filter((e) => e.id !== ev.id) }),
         () =>
-          api(
-            `/api/events/${encodeURIComponent(ev.id)}?calendarId=${encodeURIComponent(ev.calendarId)}`,
-            "DELETE"
-          )
+          api(`/api/events/${encodeURIComponent(ev.id)}?calendarId=${encodeURIComponent(ev.calendarId)}`, "DELETE")
       ),
 
-    addTask: async (personId, title, due) => {
-      const tempId = `temp-${shortId()}`;
+    addTask: (personId, title, due) => {
       const temp: BoardTask = {
-        id: tempId,
+        id: `temp-${shortId()}`,
         personId,
         title,
         notes: null,
@@ -169,41 +169,22 @@ export function BoardProvider({ children }: { children: ReactNode }) {
         completedAt: null,
         position: -1,
       };
-      await write(
-        (s) => setTasks(s, personId, (l) => [temp, ...l]),
+      return write(
+        (s) => setTasks(s, personId, (list) => [temp, ...list]),
         () => api<BoardTask>("/api/tasks", "POST", { personId, title, due }),
-        (task) => setState((s) => (s ? setTasks(s, personId, (l) => l.map((t) => (t.id === tempId ? task : t))) : s))
+        (saved) => update((s) => patchTask(s, temp, saved))
       );
     },
 
-    updateTask: (task, patch) =>
-      write(
-        (s) => setTasks(s, task.personId, (l) => l.map((t) => (t.id === task.id ? { ...t, ...patch } : t))),
-        () => api<BoardTask>(`/api/tasks/${encodeURIComponent(task.id)}`, "PATCH", { personId: task.personId, ...patch }),
-        (saved) => setState((s) => (s ? setTasks(s, task.personId, (l) => l.map((t) => (t.id === task.id ? saved : t))) : s))
-      ),
+    updateTask: (task, patch) => saveTask(task, patch),
 
-    setTaskDone: (task, done) =>
-      write(
-        (s) =>
-          setTasks(s, task.personId, (l) =>
-            l.map((t) =>
-              t.id === task.id ? { ...t, completed: done, completedAt: done ? new Date().toISOString() : null } : t
-            )
-          ),
-        () =>
-          api<BoardTask>(`/api/tasks/${encodeURIComponent(task.id)}`, "PATCH", {
-            personId: task.personId,
-            completed: done,
-          }),
-        (saved) => setState((s) => (s ? setTasks(s, task.personId, (l) => l.map((t) => (t.id === task.id ? saved : t))) : s))
-      ),
+    setTaskDone: (task, completed) =>
+      saveTask(task, { completed }, { completed, completedAt: completed ? new Date().toISOString() : null }),
 
     deleteTask: (task) =>
       write(
-        (s) => setTasks(s, task.personId, (l) => l.filter((t) => t.id !== task.id)),
-        () =>
-          api(`/api/tasks/${encodeURIComponent(task.id)}?personId=${encodeURIComponent(task.personId)}`, "DELETE")
+        (s) => setTasks(s, task.personId, (list) => list.filter((t) => t.id !== task.id)),
+        () => api(`/api/tasks/${encodeURIComponent(task.id)}?personId=${encodeURIComponent(task.personId)}`, "DELETE")
       ),
   };
 

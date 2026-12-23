@@ -8,17 +8,16 @@ import { Button } from "@/components/ui/Button";
 import { Segmented, SelectField, TextField } from "@/components/ui/Field";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { TimeSelect } from "@/components/ui/TimeSelect";
-import { addDays, combine, dayKey, eventEnd, eventStart, parseDayKey, timeValue } from "@/lib/dates";
+import { addDays, combine, DAY_MS, dayKey, eventEnd, eventStart, parseDayKey, timeValue } from "@/lib/dates";
 
 function defaultTimes(dateKey: string) {
   // Next whole hour today, otherwise 9 AM on the chosen day.
   const now = new Date();
   const isToday = dateKey === dayKey(now);
   const startHour = isToday ? Math.min(now.getHours() + 1, 23) : 9;
-  return {
-    start: `${String(startHour).padStart(2, "0")}:00`,
-    end: `${String(Math.min(startHour + 1, 23)).padStart(2, "0")}:${startHour + 1 > 23 ? "45" : "00"}`,
-  };
+  const at = (h: number, m = 0) => timeValue(new Date(2000, 0, 1, h, m));
+  // One hour long, but never past midnight.
+  return { start: at(startHour), end: startHour === 23 ? at(23, 45) : at(startHour + 1) };
 }
 
 export function EventFormModal({
@@ -74,7 +73,7 @@ export function EventFormModal({
   const setStartDate = (key: string) =>
     setF((cur) => {
       // Keep the event's length when moving its start.
-      const shift = Math.round((parseDayKey(key).getTime() - parseDayKey(cur.startDate).getTime()) / 86400000);
+      const shift = Math.round((parseDayKey(key).getTime() - parseDayKey(cur.startDate).getTime()) / DAY_MS);
       return { ...cur, startDate: key, endDate: dayKey(addDays(parseDayKey(cur.endDate), shift)) };
     });
 
@@ -90,14 +89,12 @@ export function EventFormModal({
   const save = async () => {
     if (!f.title.trim()) return toast("Add a title", { tone: "error" });
     if (!f.calendarId) return toast("Choose a calendar", { tone: "error" });
+    const details = { calendarId: f.calendarId, title: f.title, location: f.location, description: f.description };
     let input: EventInput;
     if (f.allDay) {
       if (f.endDate < f.startDate) return toast("End date is before the start", { tone: "error" });
       input = {
-        calendarId: f.calendarId,
-        title: f.title,
-        location: f.location,
-        description: f.description,
+        ...details,
         allDay: true,
         start: f.startDate,
         end: dayKey(addDays(parseDayKey(f.endDate), 1)),
@@ -107,10 +104,7 @@ export function EventFormModal({
       const e = combine(f.endDate, f.endTime);
       if (e <= s) return toast("End time must be after the start", { tone: "error" });
       input = {
-        calendarId: f.calendarId,
-        title: f.title,
-        location: f.location,
-        description: f.description,
+        ...details,
         allDay: false,
         start: s.toISOString(),
         end: e.toISOString(),

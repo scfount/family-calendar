@@ -3,12 +3,13 @@
 import clsx from "clsx";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useKeyboard } from "@/components/KeyboardProvider";
+import { PALETTE } from "@/lib/types";
 
 export function FieldLabel({ children }: { children: ReactNode }) {
   return <div className="mb-2 text-kiosk-base font-medium text-zinc-400">{children}</div>;
 }
 
-const FIELD = "w-full rounded-2xl bg-zinc-800 px-5 text-kiosk-xl text-zinc-50 outline-none ring-blue-500 placeholder:text-zinc-500 focus:ring-4";
+const FIELD = "w-full rounded-2xl bg-zinc-800 px-5 text-kiosk-xl text-zinc-50 outline-none ring-blue-500 focus:ring-4";
 
 /**
  * Text field wired to the on-screen keyboard. With the keyboard enabled the
@@ -22,8 +23,6 @@ export function TextField({
   onEnter,
   multiline,
   autoFocus,
-  placeholder,
-  numeric,
 }: {
   label?: string;
   value: string;
@@ -31,8 +30,6 @@ export function TextField({
   onEnter?: () => void;
   multiline?: boolean;
   autoFocus?: boolean;
-  placeholder?: string;
-  numeric?: boolean;
 }) {
   const kb = useKeyboard();
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -46,7 +43,7 @@ export function TextField({
     kb.open({
       el: ref.current,
       getValue: () => valueRef.current,
-      setValue: (v) => onChangeRef.current(numeric ? v.replace(/\D/g, "") : v),
+      setValue: (v) => onChangeRef.current(v),
       onEnter,
       multiline,
     });
@@ -64,8 +61,7 @@ export function TextField({
   const common = {
     ref,
     value,
-    placeholder,
-    inputMode: kb.enabled ? ("none" as const) : numeric ? ("numeric" as const) : undefined,
+    inputMode: kb.enabled ? ("none" as const) : undefined,
     onFocus: openKeyboard,
     onPointerDown: () => {
       // Re-open if it was hidden while this field kept focus.
@@ -89,7 +85,7 @@ export function TextField({
         <input
           {...common}
           className={clsx(FIELD, "h-24")}
-          onChange={(e) => onChange(numeric ? e.target.value.replace(/\D/g, "") : e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") onEnter?.();
           }}
@@ -128,8 +124,7 @@ export function SelectField({
   );
 }
 
-/** Row of large toggle buttons (one selected). */
-/** Segmented control. `md` matches a md Button's 64px height (toolbars); `lg` is for forms. */
+/** Row of toggle buttons, one selected. `md` matches a md Button's 64px height (toolbars); `lg` is for forms. */
 export function Segmented<T extends string | number>({
   value,
   onChange,
@@ -161,18 +156,11 @@ export function Segmented<T extends string | number>({
   );
 }
 
-export function ColorPicker({
-  value,
-  onChange,
-  colors,
-}: {
-  value: string;
-  onChange: (c: string) => void;
-  colors: string[];
-}) {
+/** Swatches of the app's palette. */
+export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
     <div className="flex flex-nowrap gap-3">
-      {colors.map((c) => (
+      {PALETTE.map((c) => (
         <button
           key={c}
           type="button"
