@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+data/
+.env
+*.tsbuildinfo
+npm-debug.log*
+pi/.target

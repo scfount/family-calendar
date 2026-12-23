@@ -1,0 +1,19 @@
+name: family-calendar
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # Run as the host user so data/store.json stays owned by you, not root.
+    # deploy.sh writes APP_UID/APP_GID into the Pi's .env; both default to 1000.
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: /data
+    ports:
+      - "3000:3000"
+    volumes:
+      # Holds store.json: the Google refresh token and settings. Back it up;
+      # deleting it just means connecting Google again.
+      - ./data:/data
