@@ -17,6 +17,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 /** Google's current calendars, each with the saved choices (saved wins for color/enabled). */
 async function googleCalendars(saved: CalendarConfig[]): Promise<CalendarConfig[]> {
   const { data } = await calendarApi().calendarList.list({ maxResults: 250 });
@@ -72,6 +74,10 @@ export async function PUT(req: Request) {
       return jsonError("Invalid settings", 400);
     }
 
+    const { scheduled, on, off } = body.prefs?.screen ?? readStore().prefs.screen;
+    if (!TIME.test(on) || !TIME.test(off)) return jsonError("Invalid screen times", 400);
+    if (scheduled && on === off) return jsonError("The screen can't turn on and off at the same time", 400);
+
     const people: Person[] = [];
     for (const p of body.people) {
       const name = p.name?.trim();
@@ -100,6 +106,7 @@ export async function PUT(req: Request) {
       s.prefs = {
         onScreenKeyboard: body.prefs?.onScreenKeyboard !== false,
         theme: body.prefs?.theme === "light" ? "light" : "dark",
+        screen: { scheduled: Boolean(scheduled), on, off },
       };
       if (body.taskSource === "google" || body.taskSource === "todoist") s.taskSource = body.taskSource;
       if (typeof body.todoistProjectId === "string") s.todoist.projectId = body.todoistProjectId;

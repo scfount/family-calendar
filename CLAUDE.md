@@ -29,6 +29,9 @@ from or depend on it.
   covers every page when it ends.
 - Setup is one component per section in `src/components/setup/`, all editing
   one `SetupForm` that is saved as a whole.
+- The display's on/off times are `prefs.screen`, set in Setup. On the Pi, cron
+  runs `pi/screen.sh schedule` every minute; it reads `store.json` itself, so
+  it works with the app stopped. Its default times repeat `DEFAULT_PREFS`.
 - All-day dates are `YYYY-MM-DD` strings; parse with `parseDayKey`, never
   `new Date("YYYY-MM-DD")` (that's UTC midnight -- the wrong day).
 

@@ -33,6 +33,16 @@ export type Prefs = {
   /** Show the built-in on-screen keyboard when a text field is tapped. */
   onScreenKeyboard: boolean;
   theme: Theme;
+  screen: ScreenSchedule;
+};
+
+/** When the Pi turns its display on and off; pi/screen.sh reads it from store.json. */
+export type ScreenSchedule = {
+  /** False: always on. */
+  scheduled: boolean;
+  /** "HH:MM" on the Pi's clock. */
+  on: string;
+  off: string;
 };
 
 export type Theme = "dark" | "light";
@@ -154,4 +164,9 @@ export const PALETTE = [
   "#64748B",
 ];
 
-export const DEFAULT_PREFS: Prefs = { onScreenKeyboard: true, theme: "dark" };
+export const DEFAULT_PREFS: Prefs = {
+  onScreenKeyboard: true,
+  theme: "dark",
+  // Keep the times in step with pi/screen.sh, which uses them until Setup is first saved.
+  screen: { scheduled: true, on: "06:00", off: "23:00" },
+};

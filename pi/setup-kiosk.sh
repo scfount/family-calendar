@@ -2,22 +2,8 @@
 # One-time kiosk setup on the Pi, run by `deploy.sh --kiosk` (safe to re-run):
 #  - boot straight into the desktop, logged in, with screen blanking off
 #  - Chromium full screen on the app, restarted if it ever exits
-#  - display off/on on a schedule
+#  - display off/on at the times chosen in the app's Setup
 set -euo pipefail
-
-OFF="23:00"
-ON="06:00"
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --off) OFF="$2"; shift ;;
-    --on) ON="$2"; shift ;;
-    *) echo "Unknown option: $1" >&2; exit 1 ;;
-  esac
-  shift
-done
-for t in "$OFF" "$ON"; do
-  [[ $t =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Times must be HH:MM (got $t)" >&2; exit 1; }
-done
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 chmod +x "$APP_DIR/pi/kiosk.sh" "$APP_DIR/pi/screen.sh"
@@ -82,12 +68,10 @@ user.parent.mkdir(parents=True, exist_ok=True)
 user.write_text(text)
 PY
 
-echo "==> Screen schedule: off at $OFF, on at $ON"
-cron_line() { echo "${2#*:} ${2%%:*} * * * $APP_DIR/pi/screen.sh $1 # family-calendar-screen"; }
+echo "==> Screen schedule (the times are set in the app's Setup)"
 {
   crontab -l 2>/dev/null | grep -v 'family-calendar-screen' || true
-  cron_line off "$OFF"
-  cron_line on "$ON"
+  echo "* * * * * $APP_DIR/pi/screen.sh schedule # family-calendar-screen"
 } | crontab -
 
 echo "Kiosk set up. It takes effect after a reboot."

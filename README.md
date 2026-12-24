@@ -21,7 +21,7 @@ Tasks** or a shared **Todoist** project, whichever you pick.
 - **Made for touch**: large text and buttons, and a built-in on-screen keyboard
 - **Dark and light themes**
 - **One-command deploy** to the Pi over SSH, including full-screen kiosk
-  mode and turning the display off at night
+  mode and turning the display off at night, at times you choose in Setup
 
 | | |
 |---|---|
@@ -162,8 +162,12 @@ itself (a few minutes on a Pi 5) and starts automatically on every boot.
 
 `--kiosk` sets up: desktop auto-login, no screen blanking, Chromium full
 screen on <http://localhost:3000> (restarted if it ever closes), and the
-display turning **off at 23:00 and on at 06:00**. Change the times with
-`--off HH:MM --on HH:MM` (re-run `pi/deploy.sh --kiosk --off 21:30 --on 06:00`).
+display turning on and off on a schedule. It starts as **on at 6 AM and off
+at 11 PM**; change the times, or keep the screen always on, in Setup →
+Display.
+
+If you set up the kiosk before the times moved to Setup, run
+`pi/deploy.sh --kiosk` once more to switch over.
 
 ### Updates
 

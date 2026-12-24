@@ -11,12 +11,14 @@ export function TimeSelect({
   label,
   value,
   onChange,
+  inset,
 }: {
   label?: string;
   value: string;
   onChange: (v: string) => void;
+  inset?: boolean;
 }) {
   // Keep an off-grid time (e.g. 9:10 from Google) selectable as-is.
   const options = SLOTS.some((s) => s.value === value) ? SLOTS : [slot(combine("2000-01-01", value)), ...SLOTS];
-  return <SelectField label={label} value={value} onChange={onChange} options={options} />;
+  return <SelectField label={label} value={value} onChange={onChange} options={options} inset={inset} />;
 }

@@ -9,7 +9,7 @@ export function FieldLabel({ children }: { children: ReactNode }) {
   return <div className="mb-2 text-kiosk-base font-medium text-zinc-400">{children}</div>;
 }
 
-const FIELD = "w-full rounded-2xl bg-zinc-800 px-5 text-kiosk-xl text-zinc-50 outline-none ring-blue-500 focus:ring-4";
+const FIELD = "w-full rounded-2xl px-5 text-kiosk-xl text-zinc-50 outline-none ring-blue-500 focus:ring-4";
 
 /**
  * Text field wired to the on-screen keyboard. With the keyboard enabled the
@@ -78,13 +78,13 @@ export function TextField({
         <textarea
           {...common}
           rows={3}
-          className={clsx(FIELD, "py-4")}
+          className={clsx(FIELD, "bg-zinc-800 py-4")}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
         <input
           {...common}
-          className={clsx(FIELD, "h-24")}
+          className={clsx(FIELD, "h-24 bg-zinc-800")}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") onEnter?.();
@@ -100,11 +100,14 @@ export function SelectField({
   value,
   onChange,
   options,
+  inset,
 }: {
   label?: string;
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
+  /** Set when it sits on a zinc-800 panel, where the usual color wouldn't show. */
+  inset?: boolean;
 }) {
   return (
     <label className="block">
@@ -112,7 +115,7 @@ export function SelectField({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={clsx(FIELD, "h-24 appearance-none")}
+        className={clsx(FIELD, "h-24 appearance-none", inset ? "bg-zinc-900" : "bg-zinc-800")}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

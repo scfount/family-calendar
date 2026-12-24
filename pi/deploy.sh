@@ -14,9 +14,7 @@ Usage: pi/deploy.sh [user@host] [options]
 
   user@host      The Pi to deploy to (remembered after the first run)
   --kiosk        Also set up the kiosk: auto-login, Chromium full screen,
-                 screen schedule (run once, or again to change the schedule)
-  --off HH:MM    Screen-off time for --kiosk (default 23:00)
-  --on HH:MM     Screen-on time for --kiosk (default 06:00)
+                 screen on/off schedule (run once)
   --with-data    Overwrite the Pi's data/store.json with this computer's copy
   --reboot       Reboot the Pi when done
 USAGE
@@ -30,17 +28,11 @@ target=""
 kiosk=0
 with_data=0
 reboot=0
-kiosk_args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --kiosk) kiosk=1 ;;
     --with-data) with_data=1 ;;
     --reboot) reboot=1 ;;
-    --off | --on)
-      [[ $# -ge 2 ]] || { usage; exit 1; }
-      kiosk_args+=("$1" "$2")
-      shift
-      ;;
     -h | --help) usage; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; usage; exit 1 ;;
     *) target="$1" ;;
@@ -138,7 +130,7 @@ fi
 
 if [[ $kiosk -eq 1 ]]; then
   step "Kiosk setup"
-  rt "bash $REMOTE_DIR/pi/setup-kiosk.sh ${kiosk_args[*]:-}"
+  rt "bash $REMOTE_DIR/pi/setup-kiosk.sh"
 elif r 'pgrep -f "family-calendar/pi/[k]iosk.sh" >/dev/null'; then
   step "Reloading the kiosk browser"
   # The kiosk loop relaunches Chromium right away, now on the new version.
