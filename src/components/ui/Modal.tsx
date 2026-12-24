@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 import { useKeyboard } from "@/components/KeyboardProvider";
 import { Button, IconButton } from "@/components/ui/Button";
 
+/** A tap outside an open dropdown should close just the dropdown. */
+const dropdownOpen = () => CSS.supports("selector(select:open)") && document.querySelector("select:open") !== null;
+
 export function Modal({
   title,
   onClose,
@@ -26,7 +29,7 @@ export function Modal({
         keyboardOpen ? "items-start pt-6" : "items-center"
       )}
       onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !dropdownOpen()) onClose();
       }}
     >
       <div

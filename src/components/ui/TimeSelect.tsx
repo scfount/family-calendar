@@ -6,7 +6,7 @@ import { combine, formatTime, timeValue } from "@/lib/dates";
 const slot = (d: Date) => ({ value: timeValue(d), label: formatTime(d) });
 const SLOTS = Array.from({ length: 96 }, (_, i) => slot(new Date(2000, 0, 1, 0, i * 15)));
 
-/** 15-minute time slots in a big native select (touch-friendly on Chromium). */
+/** 15-minute time slots in a dropdown. */
 export function TimeSelect({
   label,
   value,

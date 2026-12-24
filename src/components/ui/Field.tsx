@@ -115,7 +115,7 @@ export function SelectField({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={clsx(FIELD, "h-24 appearance-none", inset ? "bg-zinc-900" : "bg-zinc-800")}
+        className={clsx(FIELD, "fc-select h-24", inset ? "bg-zinc-900" : "bg-zinc-800")}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

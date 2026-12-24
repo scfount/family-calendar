@@ -68,6 +68,38 @@ select {
   display: none;
 }
 
+/* ---- Dropdowns (SelectField) ----
+ * base-select draws the list inside the page. The browser's own list is a
+ * separate window, which on the Pi runs off the bottom of the screen. Browsers
+ * without base-select keep their own list. */
+.fc-select {
+  appearance: none;
+}
+@supports (appearance: base-select) {
+  .fc-select,
+  .fc-select::picker(select) {
+    appearance: base-select;
+  }
+  .fc-select {
+    @apply items-center overflow-hidden whitespace-nowrap border-0;
+  }
+  .fc-select::picker-icon,
+  .fc-select option::checkmark {
+    display: none;
+  }
+  .fc-select::picker(select) {
+    @apply my-2 rounded-2xl border border-zinc-700 bg-zinc-800 p-2 text-zinc-50 shadow-2xl;
+    max-height: min(27rem, 50vh);
+    scrollbar-width: none;
+  }
+  .fc-select option {
+    @apply min-h-16 rounded-xl px-4 text-kiosk-lg font-semibold active:bg-zinc-700;
+  }
+  .fc-select option:checked {
+    @apply bg-highlight text-highlight-fg;
+  }
+}
+
 /* ---- On-screen keyboard (react-simple-keyboard), kiosk-sized ---- */
 .fc-kb.hg-theme-default {
   @apply bg-zinc-900 p-3;

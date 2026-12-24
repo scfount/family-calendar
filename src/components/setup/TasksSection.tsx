@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Segmented, SelectField, TextField } from "@/components/ui/Field";
 import { api } from "@/lib/api";
 import type { TodoistProjectOption } from "@/lib/types";
-import { Notice, Section, type RunAction, type SectionProps } from "./parts";
+import { ConfirmButton, Notice, Section, type RunAction, type SectionProps } from "./parts";
 
 export function TasksSection({ data, form, update, run }: SectionProps & { run: RunAction }) {
   return (
@@ -32,9 +32,13 @@ export function TasksSection({ data, form, update, run }: SectionProps & { run: 
                 <span className="flex-1 text-kiosk-lg">
                   {data.todoist.user ? <>Connected as <strong>{data.todoist.user}</strong></> : "Token saved"}
                 </span>
-                <Button variant="danger" onClick={() => run(() => api("/api/setup/todoist", "DELETE"))}>
-                  Remove token
-                </Button>
+                <ConfirmButton
+                  label="Remove token"
+                  title="Remove Todoist token?"
+                  message="Todoist tasks won't show until someone enters a token again. Nothing is deleted from Todoist."
+                  confirmLabel="Remove"
+                  onConfirm={() => run(() => api("/api/setup/todoist", "DELETE"))}
+                />
               </div>
             ) : (
               <TodoistTokenForm run={run} />

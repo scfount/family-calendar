@@ -1,5 +1,7 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import { ConfirmModal } from "@/components/ui/Modal";
 import type { SetupData, SetupForm } from "@/lib/types";
 
 /** What every section of the Setup form gets. */
@@ -29,6 +31,42 @@ export function Section({ title, children, hint }: { title: string; children: Re
       {hint && <p className="mt-1 text-kiosk-base text-zinc-400">{hint}</p>}
       <div className="mt-5">{children}</div>
     </section>
+  );
+}
+
+/** Red button that asks before it acts. */
+export function ConfirmButton({
+  label,
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+}: {
+  label: string;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Button variant="danger" onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+      {asking && (
+        <ConfirmModal
+          title={title}
+          message={message}
+          confirmLabel={confirmLabel}
+          onConfirm={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 }
 

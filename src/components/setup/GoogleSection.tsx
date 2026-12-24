@@ -1,7 +1,7 @@
-import { Button, buttonClass } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/lib/api";
 import type { SetupData } from "@/lib/types";
-import { Notice, Section, type RunAction } from "./parts";
+import { ConfirmButton, Notice, Section, type RunAction } from "./parts";
 
 export function GoogleSection({ data, run }: { data: SetupData; run: RunAction }) {
   return (
@@ -20,9 +20,13 @@ export function GoogleSection({ data, run }: { data: SetupData; run: RunAction }
             {data.connected ? "Reconnect" : "Connect Google"}
           </a>
           {data.connected && (
-            <Button variant="danger" onClick={() => run(() => api("/api/setup/disconnect", "POST"))}>
-              Disconnect
-            </Button>
+            <ConfirmButton
+              label="Disconnect"
+              title="Disconnect Google?"
+              message={`The calendar${data.taskSource === "google" ? " and tasks" : ""} will be empty until someone signs in to Google again. Nothing is deleted from Google.`}
+              confirmLabel="Disconnect"
+              onConfirm={() => run(() => api("/api/setup/disconnect", "POST"))}
+            />
           )}
         </div>
       )}

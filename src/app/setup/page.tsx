@@ -63,7 +63,7 @@ export default function SetupPage() {
 
   return (
     <div className="no-scrollbar h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl space-y-6 p-6 pb-[45vh]">
+      <div className="mx-auto max-w-5xl space-y-6 p-6">
         <h1 className="text-kiosk-2xl font-bold">Setup</h1>
 
         {error && <div className="rounded-2xl bg-red-700/80 p-5 text-kiosk-lg text-white">{error}</div>}
